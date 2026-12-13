@@ -1,9 +1,23 @@
-// Офлайн-кэш: страница — сначала сеть, ассеты с хэшами — сначала кэш. Supabase не трогаем.
+// Офлайн-кэш: всё сначала из кэша — приложение открывается мгновенно, без ожидания GitHub.
+// Новая сборка = новый sw.js: он заранее скачивает новую страницу и ассеты, а приложение
+// показывает «Обновить». Supabase не трогаем.
 // __BUILD__ подставляется при сборке — новая сборка = новый sw.js = приложение видит обновление
 const CACHE = 'mq-__BUILD__'
 
+// Список ассетов сборки подставляет vite.config.js при сборке
+const ASSETS = __ASSETS__
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])))
+  // cache: 'reload' — мимо HTTP-кэша браузера, иначе можно сохранить старую страницу со ссылками на удалённые ассеты
+  e.waitUntil(
+    caches.open(CACHE).then((c) =>
+      Promise.all([
+        c.add(new Request('./index.html', { cache: 'reload' })),
+        // Ассеты не обязательны для установки: не скачались — подтянутся при первом запросе
+        ...ASSETS.map((a) => c.add(new Request(a, { cache: 'reload' })).catch(() => {})),
+      ]),
+    ),
+  )
 })
 
 // Новая версия ждёт, пока пользователь нажмёт «Обновить приложение»
@@ -26,14 +40,19 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== location.origin) return
 
   if (req.mode === 'navigate') {
+    // Страница из кэша сразу; в сеть — только если её там нет (первый запуск)
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('./index.html', copy))
-          return res
-        })
-        .catch(() => caches.match('./index.html')),
+      caches.match('./index.html').then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone()
+              caches.open(CACHE).then((c) => c.put('./index.html', copy))
+            }
+            return res
+          }),
+      ),
     )
     return
   }

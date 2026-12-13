@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarCheck, Layers, ChartNoAxesColumn, Settings as SettingsIcon } from 'lucide-react'
 import { useStore } from './lib/store'
@@ -7,21 +7,41 @@ import { uploadPending } from './lib/media'
 import { ToastHost } from './components/ui'
 import Auth from './screens/Auth'
 import Habits from './screens/Habits'
-import HabitDetail from './screens/HabitDetail'
-import Home from './screens/Home'
-import Section from './screens/Section'
-import Deck from './screens/Deck'
-import Study from './screens/Study'
-import Stats from './screens/Stats'
-import Settings from './screens/Settings'
-import Import from './screens/Import'
 import Achievements, { AchievementWatcher } from './screens/Achievements'
-import Trash from './screens/Trash'
 import SyncAsk from './components/SyncAsk'
 import NewPassword from './components/NewPassword'
 import { ErrorBoundary, UpdateBanner } from './components/Safety'
 import { DialogHost } from './components/Dialog'
 import Splash from './components/Splash'
+
+// Остальные экраны — отдельными файлами: на старте грузится и разбирается только главный экран.
+// Сразу после запуска они подгружаются фоном (prefetchScreens), так что переход по вкладке мгновенный
+const SCREENS = {
+  HabitDetail: () => import('./screens/HabitDetail'),
+  Home: () => import('./screens/Home'),
+  Section: () => import('./screens/Section'),
+  Deck: () => import('./screens/Deck'),
+  Study: () => import('./screens/Study'),
+  Stats: () => import('./screens/Stats'),
+  Settings: () => import('./screens/Settings'),
+  Import: () => import('./screens/Import'),
+  Trash: () => import('./screens/Trash'),
+}
+const HabitDetail = lazy(SCREENS.HabitDetail)
+const Home = lazy(SCREENS.Home)
+const Section = lazy(SCREENS.Section)
+const Deck = lazy(SCREENS.Deck)
+const Study = lazy(SCREENS.Study)
+const Stats = lazy(SCREENS.Stats)
+const Settings = lazy(SCREENS.Settings)
+const Import = lazy(SCREENS.Import)
+const Trash = lazy(SCREENS.Trash)
+
+function prefetchScreens() {
+  const run = () => Object.values(SCREENS).forEach((f) => f().catch(() => {}))
+  if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1500 })
+  else setTimeout(run, 400)
+}
 
 // Привычки — главный экран (нужны каждый день), карточки — вторая вкладка
 const TABS = [
@@ -79,7 +99,9 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
-    if (user) uploadPending()
+    if (!user) return
+    uploadPending()
+    prefetchScreens()
   }, [user])
 
   useEffect(() => {
@@ -88,7 +110,7 @@ export default function App() {
 
   const hideBar = useHideOnScroll(`${path}|${ready}|${user?.id || ""}`)
 
-  // Загрузочный экран держим минимум ~0.9 с, чтобы он не мелькал, и плавно растворяем
+  // Загрузочный экран растворяем, как только данные готовы
   const [showSplash, setShowSplash] = useState(true)
   const bootAt = useRef(performance.now())
   useEffect(() => {
@@ -96,7 +118,8 @@ export default function App() {
     // Добиваем полосу до 100% и даём увидеть заполнение, потом растворяем заставку
     clearInterval(window.__bootTimer)
     window.__bootSet?.(100)
-    const t = setTimeout(() => setShowSplash(false), Math.max(550, 1100 - (performance.now() - bootAt.current)))
+    // Без искусственной задержки: даём полосе долететь до конца (~0.25 с) и сразу растворяем
+    const t = setTimeout(() => setShowSplash(false), Math.max(0, 250 - (performance.now() - bootAt.current)))
     return () => clearTimeout(t)
   }, [ready])
 
@@ -146,7 +169,9 @@ export default function App() {
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 40, opacity: { duration: 0.18, ease: 'easeOut' } }}
       >
-        <ErrorBoundary key={path + today}>{screenFor(parts)}</ErrorBoundary>
+        <ErrorBoundary key={path + today}>
+          <Suspense fallback={null}>{screenFor(parts)}</Suspense>
+        </ErrorBoundary>
       </motion.div>
       </div>
 

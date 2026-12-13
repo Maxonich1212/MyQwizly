@@ -180,8 +180,14 @@ export async function boot() {
     emit({ ...demoData(), user: { id: 'demo', email: 'demo@local' }, ready: true })
     return
   }
-  const { data } = await sb.auth.getSession()
-  await onUser(data.session?.user ?? null)
+  // Пользователя берём из сохранённой сессии сразу: getSession() при протухшем токене (раз в час)
+  // ждёт ответа Supabase, и без этого запуск висел на сети. Данные лежат в IndexedDB — сеть для старта не нужна
+  const cached = cachedUser()
+  if (cached) await onUser(cached)
+  const { data, error } = await sb.auth.getSession()
+  const real = data.session?.user ?? null
+  // Ошибка сети при обновлении токена — не повод выкидывать на экран входа
+  if (!cached || (!error && (real?.id ?? null) !== cached.id)) await onUser(real)
   sb.auth.onAuthStateChange((_e, session) => {
     const u = session?.user ?? null
     if ((u?.id ?? null) !== (state.user?.id ?? null)) onUser(u)
@@ -191,6 +197,15 @@ export async function boot() {
     if (document.visibilityState === 'visible') scheduleSync(0)
   })
   setInterval(() => scheduleSync(0), 90_000)
+}
+
+function cachedUser() {
+  try {
+    const s = JSON.parse(localStorage.getItem('mq-auth') || 'null')
+    return s?.user?.id ? s.user : null
+  } catch {
+    return null
+  }
 }
 
 async function onUser(user) {
@@ -207,18 +222,22 @@ async function onUser(user) {
 }
 
 async function loadLocal() {
+  // Все чтения параллельно — раньше шли по очереди, и запуск ждал каждую таблицу
+  const [tables, d0, hd0, cursor, s] = await Promise.all([
+    Promise.all(TABLES.map((t) => idb.getAll(t))),
+    idb.metaGet('dirty'),
+    idb.metaGet('held'),
+    idb.metaGet('cursor'),
+    idb.metaGet('settings'),
+  ])
   const patchState = {}
-  for (const t of TABLES) {
-    const rows = await idb.getAll(t)
-    patchState[t] = Object.fromEntries(rows.map((r) => [r.id, r]))
-  }
-  const d = (await idb.metaGet('dirty')) || {}
+  TABLES.forEach((t, i) => (patchState[t] = Object.fromEntries(tables[i].map((r) => [r.id, r]))))
+  const d = d0 || {}
   for (const t of TABLES) dirty[t] = new Set(d[t] || [])
   dirty.settings = !!d.settings
-  const hd = (await idb.metaGet('held')) || {}
+  const hd = hd0 || {}
   for (const t of TABLES) held[t] = new Set(hd[t] || [])
-  pullCursor = (await idb.metaGet('cursor')) || {}
-  const s = await idb.metaGet('settings')
+  pullCursor = cursor || {}
   settingsUpdatedAt = s?.updated_at || 0
   patchState.settings = { ...DEFAULT_SETTINGS, ...(s?.data || {}) }
   emit(patchState)

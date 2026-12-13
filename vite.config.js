@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 
 // Версия сборки: дата и время (МСК) — видна в настройках и вшивается в sw.js
 const now = new Date(Date.now() + 3 * 3600e3)
@@ -10,7 +10,12 @@ const stampServiceWorker = {
   name: 'stamp-sw',
   closeBundle() {
     const f = 'dist/sw.js'
-    if (existsSync(f)) writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__BUILD__', VERSION))
+    if (!existsSync(f)) return
+    // Всё из assets, кроме тяжёлого импорта колод (sql.js) — он нужен редко и грузится по требованию
+    const assets = readdirSync('dist/assets')
+      .filter((n) => !n.endsWith('.wasm') && !n.startsWith('import-') && !n.endsWith('.map'))
+      .map((n) => `./assets/${n}`)
+    writeFileSync(f, readFileSync(f, 'utf8').replaceAll('__BUILD__', VERSION).replace('__ASSETS__', JSON.stringify(assets)))
   },
 }
 
