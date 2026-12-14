@@ -30,3 +30,10 @@ export function pickEmoji(name = '') {
   if (/собес|interview|ios|swift|uikit/.test(n)) return '💼'
   return '📚'
 }
+
+// «🍳 Кухня» → { icon: '🍳', title: 'Кухня' }: эмодзи в начале имени колоды становится её значком
+const LEAD_EMOJI = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*|\p{Regional_Indicator}{2})\s+/u
+export function splitEmoji(name = '') {
+  const m = name.match(LEAD_EMOJI)
+  return m ? { icon: m[1], title: name.slice(m[0].length) } : { icon: null, title: name }
+}

@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-mo
 import { getState, patch, upsert, uid, useStore } from '../lib/store'
 import { buildQueue, randomQueue } from '../lib/queue'
 import { gradeNote, Rating } from '../lib/srs'
-import { checkVocab, keywordCoverage, stripHtml, diffMarks } from '../lib/check'
+import { checkVocab, stripHtml, diffMarks } from '../lib/check'
 import { renderContent } from '../lib/render'
 import { hydrateMedia } from '../lib/media'
 import { speak, canSpeak, englishSide } from '../lib/tts'
@@ -96,16 +96,17 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
 
   const verdict = useMemo(() => {
     if (!revealed || !note || !input.trim()) return null
+    // Вопросы своими словами не сверяем по ключевым словам: верный ответ другими словами — всё равно верный.
+    // Оцениваешь сам: «Верно», «Частично» или «Не знаю»
     if (vocab) return { kind: 'vocab', ...checkVocab(input, answer) }
-    return { kind: 'qa', ...keywordCoverage(input, answer) }
+    return null
   }, [revealed, note, input, vocab, answer])
 
   // Подсказка, какая кнопка подходит: true — «знаю», false — «не знаю», null — решай сам
   const suggested = useMemo(() => {
     if (unknown) return false
     if (!verdict) return null
-    if (verdict.kind === 'vocab') return verdict.verdict !== 'wrong'
-    return verdict.ratio >= 0.6
+    return verdict.verdict !== 'wrong'
   }, [verdict, unknown])
 
   // Автоозвучка английского слова, когда оно на экране
@@ -133,15 +134,18 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
   )
 
   // Ответ на карточку. Под капотом — расписание повторений: «знаю» = Хорошо, «не знаю» = Снова
+  // know: true — знаю/верно, 'partial' — частично (вернётся на проверку завтра), false — не знаю
   const respond = useCallback(
-    (know) => {
+    (answerKind) => {
+      const partial = answerKind === 'partial'
+      const know = answerKind === true
       if (!current || !revealed) return
       const st = getState()
       const n = st.notes[current.note]
       const d = st.decks[n.deck_id]
       const now = new Date()
       const before = aggregate(st.reviews)[dayKey()]?.n || 0
-      const rating = know ? Rating.Good : Rating.Again
+      const rating = know ? Rating.Good : partial ? Rating.Hard : Rating.Again
       const g = gradeNote(n, current.dir, rating, st.settings.retention, now)
       const ms = Date.now() - shownAt.current
       patch('notes', n.id, { srs: g.srs })
@@ -160,8 +164,8 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
       outcomes.current.push({ note: n.id, dir: current.dir, know })
       setRound((r) => ({ ...r, done: r.done + 1 }))
       setStats((x) => ({ done: x.done + 1, know: x.know + (know ? 1 : 0), ms: x.ms + Math.min(ms, 120000) }))
-      haptic(know ? 10 : [10, 40, 10])
-      if (!sounded.current) playSound(know ? 'ok' : 'bad')
+      haptic(know ? 10 : partial ? 8 : [10, 40, 10])
+      if (!sounded.current) playSound(know ? 'ok' : partial ? 'meh' : 'bad')
       sounded.current = false
 
       // Первая карточка за день продлевает серию — коротко празднуем
@@ -219,7 +223,8 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
       }
       if (typing) return
       if (e.key === 'ArrowLeft' || e.key === '1') respond(false)
-      else if ((e.key === 'ArrowRight' || e.key === '2') && !unknown) respond(true)
+      else if (e.key === '2' && !vocab && !unknown) respond('partial')
+      else if ((e.key === 'ArrowRight' || e.key === (vocab ? '2' : '3')) && !unknown) respond(true)
       else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault()
         if (unknown) respond(false)
@@ -228,7 +233,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
     }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [revealed, reveal, respond, suggested, unknown, editing])
+  }, [revealed, reveal, respond, suggested, unknown, editing, vocab])
 
   // Карточку удалили (здесь или на другом устройстве) — просто идём дальше
   useEffect(() => {
@@ -340,12 +345,12 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
                 <div className="swipe-hint">
                   <div>
                     <span>← Не знаю</span>
-                    <span>Знаю →</span>
+                    <span>{vocab ? 'Знаю' : 'Верно'} →</span>
                   </div>
                   <i>свайп только ставит ответ — ничего не удаляется</i>
                 </div>
               )}
-              <div className="yn-row">
+              <div className={`yn-row ${vocab ? '' : 'three'}`}>
                 <motion.button
                   className={`yn no ${suggested === false ? 'suggest' : ''}`}
                   onClick={() => respond(false)}
@@ -354,15 +359,26 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
                 >
                   <Icon name="close" size={20} stroke={2.8} /> Не знаю
                 </motion.button>
+                {!vocab && (
+                  <motion.button
+                    className="yn mid"
+                    onClick={() => respond('partial')}
+                    variants={{ h: { opacity: 0, y: 14 }, s: { opacity: 1, y: 0, transition: spring } }}
+                    whileTap={{ scale: 0.94 }}
+                  >
+                    Частично
+                  </motion.button>
+                )}
                 <motion.button
                   className={`yn yes ${suggested === true ? 'suggest' : ''}`}
                   onClick={() => respond(true)}
                   variants={{ h: { opacity: 0, y: 14 }, s: { opacity: 1, y: 0, transition: spring } }}
                   whileTap={{ scale: 0.94 }}
                 >
-                  <Icon name="check" size={20} stroke={2.8} /> Знаю
+                  <Icon name="check" size={20} stroke={2.8} /> {vocab ? 'Знаю' : 'Верно'}
                 </motion.button>
               </div>
+              {!vocab && <div className="small faint rate-hint">Ответил своими словами, но по сути верно — жми «Верно»</div>}
             </motion.div>
           )}
         </AnimatePresence>

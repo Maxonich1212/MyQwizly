@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useStore } from '../lib/store'
 import { useDue, useComposition, useSectionStreaks, CATEGORIES } from '../lib/hooks'
 import { go } from '../lib/ui'
-import { gradient, color } from '../lib/palette'
+import { gradient, color, splitEmoji } from '../lib/palette'
 import { plural } from '../lib/day'
 import Icon from '../components/Icon'
 import { TopBar, Flame, Pressable, Sheet, soft } from '../components/ui'
@@ -236,10 +236,10 @@ function DeckRow({ deck, sectionColor }) {
     <motion.div variants={{ hidden: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0 } }}>
       <Pressable className="list-item" onClick={() => go(`/d/${deck.id}`)}>
         <div style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', fontSize: 19 }}>
-          {deck.kind === 'vocab' ? '🔤' : '💬'}
+          {splitEmoji(deck.name).icon || (deck.kind === 'vocab' ? '🔤' : '💬')}
         </div>
         <div className="main">
-          <div className="t">{deck.name}</div>
+          <div className="t">{splitEmoji(deck.name).title}</div>
           <div className="s">
             {comp.total} {plural(comp.total, 'карточка', 'карточки', 'карточек')}
             {comp.total ? ` · знаю ${comp.known} из ${comp.total}` : ''}

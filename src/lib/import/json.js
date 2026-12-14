@@ -5,6 +5,8 @@ import { addCard, finalize, splitPath } from './common'
 
 const FRONT = ['front', 'question', 'q', 'term', 'word', 'en', 'english', 'prompt', 'title', 'вопрос', 'слово', 'термин']
 const BACK = ['back', 'answer', 'a', 'definition', 'translation', 'ru', 'russian', 'meaning', 'explanation', 'ответ', 'перевод', 'значение']
+// Короткий главный ответ («тезис») — ставим первым и жирным, развёрнутое объяснение идёт следом
+const THESIS = ['thesis', 'summary', 'short', 'short_answer', 'key', 'тезис', 'кратко', 'суть']
 const EXAMPLE = ['example', 'examples', 'sentence', 'usage', 'пример', 'примеры']
 const TRANSCRIPTION = ['transcription', 'ipa', 'pronunciation', 'phonetic', 'транскрипция']
 const HINT = ['hint', 'note', 'notes', 'comment', 'подсказка', 'заметка']
@@ -30,7 +32,9 @@ function toCard(item) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return null
   const o = lowerKeys(item)
   const front = pick(o, FRONT)
-  const back = pick(o, BACK)
+  const answer = pick(o, BACK)
+  const thesis = pick(o, THESIS)
+  const back = thesis && typeof thesis === 'string' ? (answer ? `**${thesis.trim()}**\n\n${asText(answer).trim()}` : thesis) : answer
   if (front == null || back == null || typeof front === 'object' && !Array.isArray(front)) return null
   const extra = {}
   const ex = pick(o, EXAMPLE)

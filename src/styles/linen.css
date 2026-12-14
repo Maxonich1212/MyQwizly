@@ -633,3 +633,25 @@ h1.title {
   background: color-mix(in srgb, var(--c) 10%, var(--surface));
   color: color-mix(in srgb, var(--c) 55%, #57534b);
 }
+
+/* ——— Самооценка ответа на вопрос: Не знаю / Частично / Верно ——— */
+.yn-row.three {
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 8px;
+}
+
+.yn-row.three .yn {
+  font-size: 15px;
+  gap: 6px;
+}
+
+.yn.mid {
+  color: var(--hard);
+  background: color-mix(in srgb, var(--hard) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--hard) 35%, transparent);
+}
+
+.rate-hint {
+  text-align: center;
+  margin-top: 8px;
+}

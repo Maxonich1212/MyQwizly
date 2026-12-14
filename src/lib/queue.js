@@ -46,7 +46,10 @@ const CHECKS_PER_DAY = 30
 
 // День, когда выученную карточку пора проверить (null — не выучена)
 export function checkDay(l) {
-  if (!l || l.rating < 3 || !l.streak) return null
+  if (!l) return null
+  // «Частично» — почти знаешь: проверим уже завтра, а серия «знаю» начнётся заново
+  if (l.rating === 2) return addDays(dayKey(l.at), 1)
+  if (l.rating < 3 || !l.streak) return null
   return addDays(dayKey(l.at), CHECK_LADDER[Math.min(l.streak, CHECK_LADDER.length) - 1])
 }
 
@@ -56,8 +59,8 @@ export function checkDay(l) {
 export function categoryOf(note, deck, last) {
   if (!isActive(note, deck)) return 'off'
   const l = last[note.id]
-  // Оценки «Трудно» из прошлых версий (2) считаем как «не знаю»: уверенности не было
-  if (l) return l.rating >= 3 ? 'known' : 'unknown'
+  // 2 — «Частично»: в кучке «Знаю», но с проверкой на следующий день (см. checkDay)
+  if (l) return l.rating >= 2 ? 'known' : 'unknown'
   return noteStatus(note, deck).status === 'new' ? 'todo' : 'known'
 }
 
@@ -80,7 +83,7 @@ function pickDir(deck, l) {
 //  • «Не знаю» — всегда;
 //  • выученное, у которого подошла проверка по лесенке (CHECK_LADDER);
 //  • новые — не больше settings.newPerDay за день (уже начатые сегодня засчитываются).
-// Новые берутся по порядку добавления, по очереди из каждой колоды — план стабилен в течение дня
+// Новые берутся по порядку: колоды раздела одна за другой, разделы — по очереди. План стабилен в течение дня
 // и не меняется от перерисовки. Порядок показа при этом случайный, ошибки вкраплены между новыми.
 export function buildPlan({ notes, decks, reviews, settings }) {
   const live = Object.fromEntries(Object.values(decks).filter((d) => !d.deleted).map((d) => [d.id, d]))
@@ -106,7 +109,15 @@ export function buildPlan({ notes, decks, reviews, settings }) {
   checks.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0))
   checks.length = Math.min(checks.length, CHECKS_PER_DAY)
   const limit = Math.max(0, (settings?.newPerDay ?? 15) - introduced)
-  const queues = Object.values(freshByDeck).map((list) => list.sort((a, b) => (a.created_at || 0) - (b.created_at || 0) || String(a.id).localeCompare(String(b.id))))
+  // Внутри раздела темы идут ПО ОЧЕРЕДИ (в порядке колод): сначала вся «Кухня», потом «Ванная»…
+  // Так слова одной темы учатся вместе и цепляются друг за друга. Между разделами — по очереди,
+  // чтобы, например, английский не вытеснил вопросы к собеседованию
+  const bySection = {}
+  for (const [deckId, list] of Object.entries(freshByDeck)) {
+    list.sort((a, b) => (a.created_at || 0) - (b.created_at || 0) || String(a.id).localeCompare(String(b.id)))
+    ;(bySection[live[deckId].section_id] ||= []).push({ sort: live[deckId].sort ?? 0, list })
+  }
+  const queues = Object.values(bySection).map((ds) => ds.sort((a, b) => a.sort - b.sort).flatMap((d) => d.list))
   const fresh = []
   for (let i = 0; fresh.length < limit && queues.some((q) => i < q.length); i++)
     for (const q of queues) if (i < q.length && fresh.length < limit) fresh.push({ note: q[i].id, dir: pickDir(live[q[i].deck_id]), deck: q[i].deck_id, isNew: true })

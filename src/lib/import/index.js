@@ -104,6 +104,7 @@ export async function commitImport(parsed, plan) {
   const newNotes = []
   const secByName = {}
   const deckByKey = {}
+  const changed = []
   let skipped = 0
   let order = Object.keys(sections).length
   const now = Date.now()
@@ -123,14 +124,20 @@ export async function commitImport(parsed, plan) {
       newDecks.push(d)
       deckId = deckByKey[dk] = d.id
     }
-    // Дубли (та же лицевая сторона в той же колоде) пропускаем — импорт можно повторять
-    const existing = new Set(Object.values(notes).filter((n) => n.deck_id === deckId && !n.deleted).map((n) => norm(n.front)))
+    // Та же лицевая сторона в той же колоде — не дубль, а та же карточка: если ответ в файле изменился,
+    // обновляем его, а прогресс (ответы) остаётся. Импорт можно повторять сколько угодно
+    const existing = new Map(Object.values(notes).filter((n) => n.deck_id === deckId && !n.deleted).map((n) => [norm(n.front), n]))
     for (const c of p.group.cards) {
-      if (!c.front || existing.has(norm(c.front))) {
-        skipped++
+      if (!c.front) continue
+      const old = existing.get(norm(c.front))
+      if (old) {
+        if (old.id && c.back && old.back !== c.back) {
+          changed.push({ ...old, back: c.back, extra: { ...(old.extra || {}), ...(c.extra || {}) }, format: c.format || old.format })
+          existing.set(norm(c.front), { front: c.front })
+        } else skipped++
         continue
       }
-      existing.add(norm(c.front))
+      existing.set(norm(c.front), { front: c.front })
       newNotes.push({
         id: uid(),
         deck_id: deckId,
@@ -150,7 +157,8 @@ export async function commitImport(parsed, plan) {
   upsertRows('sections', newSections, { hold: true })
   upsertRows('decks', newDecks, { hold: true })
   upsertRows('notes', newNotes, { hold: true })
+  upsertRows('notes', changed)
   if (parsed.media.length) await saveMedia(parsed.media)
   if (newNotes.length) askSyncDecision(`Импортировано ${newNotes.length} ${plural(newNotes.length, 'карточка', 'карточки', 'карточек')}`)
-  return { sections: newSections.length, decks: newDecks.length, notes: newNotes.length, skipped }
+  return { sections: newSections.length, decks: newDecks.length, notes: newNotes.length, updated: changed.length, skipped }
 }

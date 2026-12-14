@@ -39,6 +39,7 @@ export default function Import({ sectionId }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
+  const [themesSection, setThemesSection] = useState(null)
   const [over, setOver] = useState(false)
   const [help, setHelp] = useState(false)
   const inputRef = useRef(null)
@@ -122,6 +123,21 @@ export default function Import({ sectionId }) {
     }
   }
 
+  // Тематический английский — большой набор, грузим его код только по нажатию
+  async function addThemes() {
+    setBusy(true)
+    try {
+      const { installThemes } = await import('../lib/packs/install')
+      const r = installThemes()
+      setThemesSection(r.sectionId)
+      setResult(r)
+    } catch (e) {
+      setError(e.message || String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="screen no-tabs">
       <TopBar title="Импорт" />
@@ -138,14 +154,16 @@ export default function Import({ sectionId }) {
             <p className="muted" style={{ margin: '0 0 6px' }}>
               {result.sections ? `Новых разделов: ${result.sections}. ` : ''}
               {result.decks ? `Новых колод: ${result.decks}. ` : ''}
-              {result.skipped ? `Дублей пропущено: ${result.skipped}.` : ''}
+              {result.updated ? `Обновлено ответов: ${result.updated} — прогресс сохранён. ` : ''}
+              {result.moved ? `Разложено по темам: ${result.moved} — прогресс сохранён. ` : ''}
+              {result.skipped ? `Без изменений: ${result.skipped}.` : ''}
             </p>
             {result.notes > 0 && (
               <p className="small faint" style={{ margin: '0 0 18px' }}>
                 Они не свалятся в план разом: новые приходят по {getState().settings.newPerDay ?? 15} в день. Лимит меняется на главной карточек.
               </p>
             )}
-            <button className="btn primary" onClick={() => go(sectionId ? `/s/${sectionId}` : '/cards')}>
+            <button className="btn primary" onClick={() => go(themesSection || sectionId ? `/s/${themesSection || sectionId}` : '/cards')}>
               Готово
             </button>
           </motion.div>
@@ -183,6 +201,16 @@ export default function Import({ sectionId }) {
             {!parsed && !busy && (
               <>
                 <div className="section-label">Готовые наборы</div>
+                <motion.button className="card pack-card pack-hero" whileTap={{ scale: 0.98 }} transition={spring} onClick={addThemes}>
+                  <span className="pack-emoji">🇬🇧</span>
+                  <span className="main">
+                    <b>Английский по темам · ≈3800 слов</b>
+                    <small>68 тем с нуля: дом до мелочей, еда, улица, тело, работа… Слова из «1000 базовых» переедут в свои темы вместе с прогрессом</small>
+                  </span>
+                  <span className="pack-add">
+                    <Icon name="plus" size={18} />
+                  </span>
+                </motion.button>
                 {PACKS.map((p) => (
                   <motion.button key={p.id} className="card pack-card" whileTap={{ scale: 0.98 }} transition={spring} onClick={() => addPack(p)}>
                     <span className="pack-emoji">{p.emoji}</span>
