@@ -83,8 +83,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     self.registration.showNotification(data.title || 'My Habit Quizly', {
       body: data.body || '',
-      icon: './icon-192.png',
-      badge: './icon-192.png',
+      icon: './qicon-192.png',
+      badge: './qicon-192.png',
       tag: 'mq-remind',
       renotify: true,
       data: { url: data.url || './' },
