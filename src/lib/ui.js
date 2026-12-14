@@ -20,8 +20,15 @@ export function useRoute() {
 // Контейнер прокрутки приложения (вместо window — см. App.jsx)
 export const scroller = () => document.getElementById('scroller')
 
-export const go = (path) => {
-  location.hash = path
+// replace — без новой записи в истории: так переключаются вкладки. Вкладки — это экраны, а не страницы:
+// жест «назад» на iPhone не должен листать их друг за другом, как страницы сайта
+export const go = (path, { replace = false } = {}) => {
+  if (!replace) {
+    location.hash = path
+    return
+  }
+  history.replaceState(history.state, '', '#' + path)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
 export const back = (fallback = '/') => {
   if (history.length > 1) history.back()

@@ -67,13 +67,21 @@ export async function askHelik(messages, card = null) {
   return data
 }
 
-// История общего чата живёт только на этом устройстве
+// Чаты Helik живут только на этом устройстве: { chats: [{ id, title, topic, msgs, updated }], current }
 const KEY = 'mq-helik'
-export const loadHelik = () => {
+export function loadChats() {
+  let raw = null
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || []
+    raw = JSON.parse(localStorage.getItem(KEY))
   } catch {
-    return []
+    /* повреждено — начнём заново */
   }
+  if (raw?.chats) return raw
+  // Старый формат: один чат (массив сообщений или { msgs, topic }) — переносим как первый чат
+  const msgs = Array.isArray(raw) ? raw : raw?.msgs || []
+  if (!msgs.length) return { chats: [], current: null }
+  const first = msgs.find((m) => m.role === 'user')?.content || 'Чат'
+  const chat = { id: 'c' + Date.now().toString(36), title: first.slice(0, 60), topic: raw?.topic || null, msgs, updated: Date.now() }
+  return { chats: [chat], current: chat.id }
 }
-export const saveHelik = (data) => localStorage.setItem(KEY, JSON.stringify(data))
+export const saveChats = (data) => localStorage.setItem(KEY, JSON.stringify({ ...data, chats: data.chats.slice(0, 50) }))

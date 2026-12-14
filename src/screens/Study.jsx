@@ -316,11 +316,16 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
           >
             <div className="kicker">
               <span>{section?.emoji}</span>
-              <span>{deck?.name}</span>
+              <span className="kicker-name">{deck?.name}</span>
               <span className="spacer" />
               {current.isNew && !revealed && <span className="chip accent">новая</span>}
               {current.isCheck && !revealed && <span className="chip" title="Выученная карточка — проверяем, не забылась ли">проверка</span>}
               {vocab && <span className="chip">{dir === 'rev' ? 'RU → EN' : 'EN → RU'}</span>}
+              {revealed && (
+                <motion.button className="helik-ask" onClick={() => setHelik(true)} aria-label="Спросить Helik" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={spring}>
+                  <Sparkles size={15} />
+                </motion.button>
+              )}
               <button className="icon-btn ghost" style={{ width: 30, height: 30 }} onClick={() => setEditing(true)} aria-label="Редактировать">
                 <Icon name="edit" size={16} />
               </button>
@@ -329,12 +334,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
             {!revealed ? (
               <Front vocab={vocab} dir={dir} note={note} question={question} english={english} input={input} setInput={setInput} onSubmit={reveal} />
             ) : (
-              <>
-                <Back vocab={vocab} note={note} question={question} answer={answer} english={english} input={input} verdict={verdict} unknown={unknown} ai={aiNow} />
-                <button className="helik-ask" onClick={() => setHelik(true)}>
-                  <Sparkles size={15} /> Спросить Helik
-                </button>
-              </>
+              <Back vocab={vocab} note={note} question={question} answer={answer} english={english} input={input} verdict={verdict} unknown={unknown} ai={aiNow} />
             )}
           </CardFace>
         </AnimatePresence>

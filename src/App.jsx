@@ -229,7 +229,7 @@ function TabBar({ active }) {
       {TABS.map((t) => {
         const on = active === t.path
         return (
-          <motion.button key={t.path} className={on ? 'on' : ''} onClick={() => !on && go(t.path)} aria-label={t.label} whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
+          <motion.button key={t.path} className={on ? 'on' : ''} onClick={() => !on && go(t.path, { replace: true })} aria-label={t.label} whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
             <t.icon on={on} />
             <span className="label">{t.label}</span>
           </motion.button>
