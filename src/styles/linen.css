@@ -655,3 +655,18 @@ h1.title {
   text-align: center;
   margin-top: 8px;
 }
+
+/* ——— Статус-бар iPhone (black-translucent): фон приложения идёт до самого верха.
+   Часы и значки iOS там всегда белые — в светлой теме кладём под них мягкое тёплое затемнение,
+   чтобы они читались, но без сплошной чёрной полосы ——— */
+@media (display-mode: standalone) {
+  :root[data-theme='light'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: calc(env(safe-area-inset-top, 0px) + 10px);
+    background: linear-gradient(180deg, rgba(52, 48, 40, 0.42), rgba(52, 48, 40, 0.18) 70%, rgba(52, 48, 40, 0));
+    pointer-events: none;
+    z-index: 9999;
+  }
+}
