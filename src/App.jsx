@@ -58,6 +58,7 @@ const ROOTS = ['', 'cards', 'helik', 'stats', 'settings']
 // Глубина экрана задаёт направление перехода (вглубь — справа, назад — слева)
 function depthOf(parts) {
   const a = parts[0] || ''
+  if (a === 'helik' && parts[1]) return 1 // открытый чат — экран поверх вкладки
   if (ROOTS.includes(a)) return 0
   if (['s', 'import', 'h', 'achievements', 'trash'].includes(a)) return 1
   if (a === 'd') return 2
@@ -76,7 +77,7 @@ function screenFor(parts) {
   if (a === 'import') return <Import sectionId={b} />
   if (a === 'achievements') return <Achievements />
   if (a === 'trash') return <Trash />
-  if (a === 'helik') return <Helik />
+  if (a === 'helik') return <Helik chatId={b} />
   return <Habits />
 }
 
