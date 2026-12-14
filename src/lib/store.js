@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   sectionGoal: 10,
   retention: 0.9,
   autoSpeak: true,
+  aiReview: true,
   sound: true,
   soundLevel: 'mid',
   haptics: true,

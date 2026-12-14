@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { HabitsIcon, CardsIcon, StatsIcon, SettingsIcon } from './components/TabIcons'
+import { HabitsIcon, CardsIcon, HelikIcon, StatsIcon, SettingsIcon } from './components/TabIcons'
 import { useStore } from './lib/store'
 import { applyTheme, useRoute, go, scroller } from './lib/ui'
 import { uploadPending } from './lib/media'
@@ -26,6 +26,7 @@ const SCREENS = {
   Settings: () => import('./screens/Settings'),
   Import: () => import('./screens/Import'),
   Trash: () => import('./screens/Trash'),
+  Helik: () => import('./screens/Helik'),
 }
 const HabitDetail = lazy(SCREENS.HabitDetail)
 const Home = lazy(SCREENS.Home)
@@ -36,6 +37,7 @@ const Stats = lazy(SCREENS.Stats)
 const Settings = lazy(SCREENS.Settings)
 const Import = lazy(SCREENS.Import)
 const Trash = lazy(SCREENS.Trash)
+const Helik = lazy(SCREENS.Helik)
 
 function prefetchScreens() {
   const run = () => Object.values(SCREENS).forEach((f) => f().catch(() => {}))
@@ -47,10 +49,11 @@ function prefetchScreens() {
 const TABS = [
   { path: '/', icon: HabitsIcon, label: 'Привычки' },
   { path: '/cards', icon: CardsIcon, label: 'Карточки' },
+  { path: '/helik', icon: HelikIcon, label: 'Helik' },
   { path: '/stats', icon: StatsIcon, label: 'Статистика' },
   { path: '/settings', icon: SettingsIcon, label: 'Настройки' },
 ]
-const ROOTS = ['', 'cards', 'stats', 'settings']
+const ROOTS = ['', 'cards', 'helik', 'stats', 'settings']
 
 // Глубина экрана задаёт направление перехода (вглубь — справа, назад — слева)
 function depthOf(parts) {
@@ -73,6 +76,7 @@ function screenFor(parts) {
   if (a === 'import') return <Import sectionId={b} />
   if (a === 'achievements') return <Achievements />
   if (a === 'trash') return <Trash />
+  if (a === 'helik') return <Helik />
   return <Habits />
 }
 
@@ -145,7 +149,7 @@ export default function App() {
     ) : null
 
   const tabRoot = depth === 0
-  const barHidden = hideBar && tabRoot
+  const barHidden = hideBar && tabRoot && path !== '/helik'
   const active = `/${parts[0] || ''}`
 
   if (content || !ready)

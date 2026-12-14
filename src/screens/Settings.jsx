@@ -98,6 +98,9 @@ export default function Settings() {
             ]}
           />
         </Row>
+        <Row title="ИИ-разбор ответов" hint="В вопросах: ответ своими словами сверяется с эталоном по смыслу (GigaChat, Cloud.ru)">
+          <Switch on={s.aiReview !== false} onChange={(aiReview) => updateSettings({ aiReview })} />
+        </Row>
         <Row title="Автоозвучка английского">
           <Switch on={s.autoSpeak} onChange={(autoSpeak) => updateSettings({ autoSpeak })} />
         </Row>

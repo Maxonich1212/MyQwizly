@@ -664,9 +664,156 @@ h1.title {
     content: '';
     position: fixed;
     inset: 0 0 auto 0;
-    height: calc(env(safe-area-inset-top, 0px) + 10px);
+    height: calc(env(safe-area-inset-top, 0px) * 1.3); /* без выреза под статус-бар (старая установка) — 0, без лишней тени */
     background: linear-gradient(180deg, rgba(52, 48, 40, 0.42), rgba(52, 48, 40, 0.18) 70%, rgba(52, 48, 40, 0));
     pointer-events: none;
     z-index: 9999;
   }
+}
+
+/* ——— ИИ-разбор ответа ——— */
+.ai-review {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ai-review.correct { border-color: color-mix(in srgb, var(--good) 40%, transparent); background: color-mix(in srgb, var(--good) 9%, var(--surface)); }
+.ai-review.partial { border-color: color-mix(in srgb, var(--hard) 40%, transparent); background: color-mix(in srgb, var(--hard) 9%, var(--surface)); }
+.ai-review.wrong { border-color: color-mix(in srgb, var(--again) 40%, transparent); background: color-mix(in srgb, var(--again) 8%, var(--surface)); }
+.ai-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ai-head b { font-size: 14px; }
+.ai-review.correct .ai-head b { color: var(--good); }
+.ai-review.partial .ai-head b { color: var(--hard); }
+.ai-review.wrong .ai-head b { color: var(--again); }
+.ai-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.ai-comment { margin: 4px 0 0; color: var(--text); }
+.ai-list { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); }
+.ai-list li { margin: 2px 0; }
+.ai-list.missed li::marker { content: '＋ '; color: var(--hard); }
+.ai-list.mistakes li::marker { content: '✕ '; color: var(--again); }
+.ai-load { color: var(--text-3); animation: aiPulse 1.2s ease-in-out infinite; }
+.ai-err { color: var(--text-3); font-size: 13px; }
+@keyframes aiPulse { 50% { opacity: 0.45; } }
+
+/* Таб-бар на 5 вкладок: ширина вкладки ужимается под экран */
+.tabs { --tw: min(78px, calc((100vw - 44px) / var(--n))); grid-template-columns: repeat(var(--n), var(--tw)); }
+.tab-pill { width: var(--tw); }
+
+/* ═══════════ Helik: чат-помощник ═══════════ */
+.helik { display: flex; flex-direction: column; gap: 12px; }
+
+/* Приветствие */
+.helik-hero { display: flex; gap: 14px; align-items: flex-start; padding: 18px; margin-bottom: 22px; }
+.helik-hero h3 { margin: 2px 0 4px; font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.helik-hero p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.45; }
+.helik-ava {
+  flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; color: #fbfaf6;
+  background: radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, var(--accent) 70%, #e9dcc0), var(--accent) 60%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.helik-ava.small { width: 26px; height: 26px; border-radius: 9px; box-shadow: none; }
+.helik-ava-gap { flex: none; width: 26px; }
+
+/* Разделы стартовых вопросов */
+.helik-section {
+  display: flex; align-items: center; gap: 6px; margin: 0 4px 10px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3);
+}
+.helik-starters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.helik.in-sheet .helik-starters { margin-bottom: 4px; }
+.helik-chip {
+  padding: 9px 13px; border-radius: 14px; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; cursor: pointer;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 2px 6px -4px rgba(60, 48, 30, 0.18);
+  transition: transform 0.15s, background 0.2s;
+}
+.helik-chip:active { transform: scale(0.97); background: var(--surface-2); }
+.helik-rows { padding: 4px 0; margin-bottom: 22px; }
+.helik-rowbtn {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border: 0; background: none;
+  font: inherit; font-size: 14.5px; line-height: 1.35; text-align: left; color: var(--text); cursor: pointer;
+}
+.helik-rowbtn + .helik-rowbtn { border-top: 1px solid var(--line); }
+.helik-rowbtn svg { flex: none; color: var(--text-3); }
+.helik-rowtext { flex: 1; min-width: 0; }
+
+/* Карточка — тема разговора */
+.helik-topic {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border-radius: 14px; margin-bottom: 4px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  font-size: 13.5px;
+}
+.helik-topic-label { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.helik-topic-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.helik-topic button { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+
+/* Переписка */
+.helik-list { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.helik-row { display: flex; align-items: flex-end; gap: 8px; }
+.helik-row.me { justify-content: flex-end; }
+.helik-msg { max-width: 84%; padding: 10px 14px; border-radius: 20px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.helik-msg.me {
+  white-space: pre-wrap; color: #fbfaf6; border-bottom-right-radius: 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+}
+.helik-msg.bot {
+  background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 7px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 3px 10px -7px rgba(60, 48, 30, 0.25);
+}
+.helik-msg.bot .content { font-size: 15px; line-height: 1.5; }
+.helik-msg.bot .content > :first-child { margin-top: 0; }
+.helik-msg.bot .content pre { overflow-x: auto; max-width: 100%; font-size: 12.5px; border-radius: 12px; }
+.helik-copy {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 0; border: 0; background: none;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text-3); cursor: pointer;
+}
+.helik-msg.typing { display: flex; gap: 4px; padding: 14px 16px; }
+.helik-msg.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); animation: aiPulse 1s ease-in-out infinite; }
+.helik-msg.typing i:nth-child(2) { animation-delay: 0.15s; }
+.helik-msg.typing i:nth-child(3) { animation-delay: 0.3s; }
+.helik-err { align-self: center; font-size: 13px; color: var(--again); text-align: center; padding: 4px 12px; }
+.helik-end { height: 1px; scroll-margin-bottom: 20px; }
+
+/* Поле ввода — стеклянная капсула как таб-бар */
+.helik-compose {
+  display: flex; align-items: flex-end; gap: 6px; padding: 5px 5px 5px 16px; border-radius: 26px;
+  background: var(--surface); border: 1px solid var(--line-2);
+}
+.helik-compose textarea {
+  flex: 1; resize: none; min-height: 38px; max-height: 140px; padding: 9px 0; border: 0; outline: none; background: none;
+  color: var(--text); font: inherit; font-size: 16px; line-height: 1.3; field-sizing: content;
+}
+.helik-send {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent); color: #fbfaf6; transition: opacity 0.2s;
+}
+.helik-send:disabled { opacity: 0.35; cursor: default; }
+.helik.in-sheet .helik-compose { position: sticky; bottom: 0; margin-top: 4px; box-shadow: 0 -10px 20px 6px var(--surface); }
+
+/* Вкладка: поле ввода висит над таб-баром */
+.helik-screen { padding-bottom: calc(var(--safe-bottom) + 176px); }
+.helik-dock {
+  position: fixed; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 96px); z-index: 49;
+  max-width: 640px; margin: 0 auto; padding: 0 16px; transition: bottom 0.25s ease;
+}
+.helik-dock .helik-compose { box-shadow: var(--shadow-lg); }
+:root[data-theme='light'] .helik-dock .helik-compose {
+  background: rgba(251, 250, 246, 0.82); backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 0.5px rgba(58, 52, 40, 0.1), var(--shadow-lg);
+}
+:root[data-theme='dark'] .helik-dock .helik-compose { background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.helik-typing .helik-dock { bottom: 10px; }
+.helik-typing .tabbar { visibility: hidden; }
+
+/* Кнопка «Спросить Helik» в карточке */
+.helik-ask {
+  display: flex; width: fit-content; align-items: center; gap: 6px; margin: 14px auto 0; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }

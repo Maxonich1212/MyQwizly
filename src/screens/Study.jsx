@@ -16,6 +16,9 @@ import { Flame, Ring, Counter, soft, spring } from '../components/ui'
 import { NoteEditor } from '../components/Editors'
 import Transcription from '../components/Transcription'
 import { playSound } from '../lib/sfx'
+import { reviewAnswer } from '../lib/ai'
+import { HelikSheet } from '../components/Helik'
+import { Sparkles } from 'lucide-react'
 
 function parseScope(s) {
   if (s.startsWith('s:')) return { sectionId: s.slice(2) }
@@ -78,6 +81,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
   const [stats, setStats] = useState({ done: 0, know: 0, ms: 0 })
   const [celebrate, setCelebrate] = useState(null)
   const [editing, setEditing] = useState(false)
+  const [helik, setHelik] = useState(false)
   const outcomes = useRef([]) // ответы текущего круга: { note, dir, know }
   const shownAt = useRef(Date.now())
   const startedAt = useRef(Date.now())
@@ -102,12 +106,29 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
     return null
   }, [revealed, note, input, vocab, answer])
 
-  // Подсказка, какая кнопка подходит: true — «знаю», false — «не знаю», null — решай сам
+  // ИИ-разбор ответа на вопрос: когда ответ написан и показан эталон
+  const [ai, setAi] = useState(null) // { key, status: 'load' | 'ok' | 'error', data?, error? }
+  const aiKey = revealed && !vocab && !unknown && input.trim() && settings.aiReview !== false && note ? note.id + '|' + input.trim() : null
+  useEffect(() => {
+    if (!aiKey) return
+    let alive = true
+    setAi({ key: aiKey, status: 'load' })
+    reviewAnswer({ noteId: note.id, question, reference: answer, answer: input })
+      .then((data) => alive && setAi({ key: aiKey, status: 'ok', data }))
+      .catch((e) => alive && setAi({ key: aiKey, status: 'error', error: e.message }))
+    return () => {
+      alive = false
+    }
+  }, [aiKey]) // eslint-disable-line
+  const aiNow = ai && ai.key === aiKey ? ai : null
+
+  // Подсказка, какая кнопка подходит: true — «знаю», 'partial' — «частично», false — «не знаю», null — решай сам
   const suggested = useMemo(() => {
     if (unknown) return false
+    if (!vocab && aiNow?.status === 'ok') return { correct: true, partial: 'partial', wrong: false }[aiNow.data.verdict] ?? null
     if (!verdict) return null
     return verdict.verdict !== 'wrong'
-  }, [verdict, unknown])
+  }, [verdict, unknown, vocab, aiNow])
 
   // Автоозвучка английского слова, когда оно на экране
   useEffect(() => {
@@ -212,7 +233,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
   // Клавиатура: пробел/Enter — показать ответ; ← или 1 — не знаю, → или 2 — знаю
   useEffect(() => {
     function on(e) {
-      if (editing) return
+      if (editing || helik) return
       const typing = e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT'
       if (!revealed) {
         if ((e.key === 'Enter' && (!typing || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey)) || (e.key === ' ' && !typing)) {
@@ -233,7 +254,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
     }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [revealed, reveal, respond, suggested, unknown, editing, vocab])
+  }, [revealed, reveal, respond, suggested, unknown, editing, helik, vocab])
 
   // Карточку удалили (здесь или на другом устройстве) — просто идём дальше
   useEffect(() => {
@@ -308,7 +329,12 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
             {!revealed ? (
               <Front vocab={vocab} dir={dir} note={note} question={question} english={english} input={input} setInput={setInput} onSubmit={reveal} />
             ) : (
-              <Back vocab={vocab} note={note} question={question} answer={answer} english={english} input={input} verdict={verdict} unknown={unknown} />
+              <>
+                <Back vocab={vocab} note={note} question={question} answer={answer} english={english} input={input} verdict={verdict} unknown={unknown} ai={aiNow} />
+                <button className="helik-ask" onClick={() => setHelik(true)}>
+                  <Sparkles size={15} /> Спросить Helik
+                </button>
+              </>
             )}
           </CardFace>
         </AnimatePresence>
@@ -361,7 +387,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
                 </motion.button>
                 {!vocab && (
                   <motion.button
-                    className="yn mid"
+                    className={`yn mid ${suggested === 'partial' ? 'suggest' : ''}`}
                     onClick={() => respond('partial')}
                     variants={{ h: { opacity: 0, y: 14 }, s: { opacity: 1, y: 0, transition: spring } }}
                     whileTap={{ scale: 0.94 }}
@@ -386,6 +412,15 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
 
       <AnimatePresence>{celebrate != null && <Celebrate streak={celebrate} onClose={() => setCelebrate(null)} />}</AnimatePresence>
       <NoteEditor open={editing} onClose={() => setEditing(false)} deck={deck} note={note} />
+      {note && (
+        <HelikSheet
+          key={note.id}
+          open={helik}
+          onClose={() => setHelik(false)}
+          kind={vocab ? 'vocab' : 'qa'}
+          card={{ question, reference: answer, answer: input.trim() }}
+        />
+      )}
     </div>
   )
 }
@@ -553,7 +588,7 @@ function MyAnswer({ input, unknown, marks, big, missing }) {
   )
 }
 
-function Back({ vocab, note, question, answer, english, input, verdict, unknown = false, compare = true }) {
+function Back({ vocab, note, question, answer, english, input, verdict, unknown = false, compare = true, ai = null }) {
   if (vocab) {
     const typed = input.trim()
     // Для подсветки сравниваем ввод с ближайшим вариантом перевода
@@ -607,26 +642,7 @@ function Back({ vocab, note, question, answer, english, input, verdict, unknown 
       {compare && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={soft}>
           <MyAnswer input={input} unknown={unknown} />
-          {typed && verdict && (
-            <div className="coverage">
-              <span>Совпало ключевых слов: {Math.round(verdict.ratio * 100)}%</span>
-              {verdict.hits.length + verdict.misses.length > 0 && (
-                <div className="kw">
-                  {verdict.hits.map((w) => (
-                    <span key={w} className="hit">
-                      {w}
-                    </span>
-                  ))}
-                  {verdict.misses.map((w) => (
-                    <span key={w} className="miss">
-                      {w}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {verdict.misses.length > 0 && <small>Зачёркнутые слова из эталона ты не упомянул</small>}
-            </div>
-          )}
+          {typed && ai && <AiReview ai={ai} />}
         </motion.div>
       )}
       <div className="mine-label" style={{ margin: '14px 0 8px' }}>
@@ -803,6 +819,40 @@ function Celebrate({ streak, onClose }) {
           </p>
         </motion.div>
       </div>
+    </motion.div>
+  )
+}
+
+// Разбор ответа от ИИ: вердикт по смыслу, что упущено и что неверно. Решение по кнопкам — всё равно за тобой
+const AI_LABEL = { correct: 'По сути верно', partial: 'Частично', wrong: 'Не совсем' }
+function AiReview({ ai }) {
+  return (
+    <motion.div className={`ai-review ${ai.status === 'ok' ? ai.data.verdict : ai.status}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={soft}>
+      <div className="ai-head">
+        <span className="ai-tag">ИИ-разбор</span>
+        {ai.status === 'ok' && <b>{AI_LABEL[ai.data.verdict]}</b>}
+      </div>
+      {ai.status === 'load' && <div className="ai-load">Сверяю с эталоном по смыслу…</div>}
+      {ai.status === 'error' && <div className="ai-err">Не получилось: {ai.error}</div>}
+      {ai.status === 'ok' && (
+        <>
+          {ai.data.comment && <p className="ai-comment">{ai.data.comment}</p>}
+          {ai.data.missed?.length > 0 && (
+            <ul className="ai-list missed">
+              {ai.data.missed.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+          {ai.data.mistakes?.length > 0 && (
+            <ul className="ai-list mistakes">
+              {ai.data.mistakes.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </motion.div>
   )
 }

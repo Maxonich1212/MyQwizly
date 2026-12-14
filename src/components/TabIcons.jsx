@@ -52,6 +52,20 @@ export function CardsIcon({ on }) {
   )
 }
 
+// Helik: облачко реплики, внутри — искра
+export function HelikIcon({ on }) {
+  return (
+    <Frame on={on}>
+      <path d="M12 3.8c4.7 0 8.5 3.1 8.5 7.1S16.7 18 12 18c-.9 0-1.8-.1-2.6-.3L4.6 20l1.3-3.6C4.4 15 3.5 13.1 3.5 10.9c0-4 3.8-7.1 8.5-7.1z" style={fill(on)} />
+      <path
+        d="M12 7.4l.85 2.25 2.25.85-2.25.85L12 13.6l-.85-2.25-2.25-.85 2.25-.85z"
+        strokeWidth="1.2"
+        style={{ fill: on ? 'var(--tab-ink)' : 'currentColor', stroke: on ? 'var(--tab-ink)' : 'currentColor', transition: 'fill 0.25s, stroke 0.25s' }}
+      />
+    </Frame>
+  )
+}
+
 // Статистика: три столбца разной высоты со скруглёнными верхами
 export function StatsIcon({ on }) {
   return (
