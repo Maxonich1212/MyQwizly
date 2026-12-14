@@ -295,8 +295,11 @@ export function MonthDots({ level, color, month = new Date() }) {
       out.push(<i key={k} className="out" />)
       continue
     }
-    const l = k > today ? 0 : level(k)
-    const cls = k === today ? (l > 0 ? 'today' : 'today-empty') : k > today ? 'future' : undefined
+    const raw = k > today ? 0 : level(k)
+    // 'pre' — привычки ещё не было, null — выходной по расписанию: оба не пропуск, рисуются иначе
+    const l = typeof raw === 'number' ? raw : 0
+    const kind = raw === 'pre' ? 'pre' : raw == null ? 'na' : ''
+    const cls = [k === today ? (l > 0 ? 'today' : 'today-empty') : k > today ? 'future' : '', kind].filter(Boolean).join(' ') || undefined
     out.push(<i key={k} className={cls} style={l > 0 ? { background: color, opacity: 0.4 + 0.6 * l, '--c': color } : { '--c': color }} />)
   }
   return <div className="month-dots">{out}</div>

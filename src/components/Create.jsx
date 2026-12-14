@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Upload, Plus } from 'lucide-react'
-import { useStore, upsert, upsertRows, uid, askSyncDecision } from '../lib/store'
+import { useStore, upsert, upsertRows, uid, askSyncDecision, getState } from '../lib/store'
 import { renderContent } from '../lib/render'
 import { color } from '../lib/palette'
 import { plural } from '../lib/day'
@@ -80,15 +80,25 @@ export function CreateSheet({ open, onClose: close, deckId: fixedDeck, onNewSect
     setNewDeck(null)
   }
 
+  // Добавление с защитой от дублей: та же лицевая сторона в этой колоде — пропускаем
   function addNotes(cards) {
     const now = Date.now()
+    const norm = (x) => String(x || '').trim().toLowerCase()
+    const existing = new Set(Object.values(getState().notes).filter((n) => n.deck_id === deck.id && !n.deleted).map((n) => norm(n.front)))
+    const fresh = []
+    for (const x of cards) {
+      if (existing.has(norm(x.front))) continue
+      existing.add(norm(x.front))
+      fresh.push(x)
+    }
     upsertRows(
       'notes',
-      cards.map((x, i) => ({ id: uid(), deck_id: deck.id, front: x.front, back: x.back, extra: x.extra || {}, format: 'md', tags: [], srs: {}, suspended: false, deleted: false, created_at: now + i })),
+      fresh.map((x, i) => ({ id: uid(), deck_id: deck.id, front: x.front, back: x.back, extra: x.extra || {}, format: 'md', tags: [], srs: {}, suspended: false, deleted: false, created_at: now + i })),
       { hold: true },
     )
     localStorage.setItem('mq-lastdeck', deck.id)
-    setAdded((a) => a + cards.length)
+    setAdded((a) => a + fresh.length)
+    return { added: fresh.length, skipped: cards.length - fresh.length }
   }
 
   return (
@@ -222,7 +232,11 @@ function OneCard({ deck, accent, onAdd }) {
   function save() {
     if (!ok) return
     const extra = vocab ? { transcription: tr.trim() || undefined, example: ex.trim() || undefined } : {}
-    onAdd({ front: front.trim(), back: back.trim(), extra })
+    const r = onAdd({ front: front.trim(), back: back.trim(), extra })
+    if (r && !r.added) {
+      toast('Такая карточка уже есть в этой колоде')
+      return
+    }
     setFront('')
     setBack('')
     setTr('')
@@ -271,7 +285,7 @@ function OneCard({ deck, accent, onAdd }) {
         </motion.div>
       </div>
 
-      <motion.button className="btn block" style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})`, color: '#fff' }} whileTap={{ scale: 0.97 }} disabled={!ok} onClick={save}>
+      <motion.button className="btn primary block" whileTap={{ scale: 0.97 }} disabled={!ok} onClick={save}>
         Сохранить и следующая
       </motion.button>
     </>
@@ -302,13 +316,17 @@ function Bulk({ deck, accent, onAdd }) {
         )}
       </AnimatePresence>
       <motion.button
-        className="btn block"
-        style={{ background: `linear-gradient(135deg, ${accent.from}, ${accent.to})`, color: '#fff' }}
+        className="btn primary block"
         whileTap={{ scale: 0.97 }}
         disabled={!cards.length}
         onClick={() => {
-          onAdd(cards)
-          toast(`Добавлено ${cards.length} ${plural(cards.length, 'карточка', 'карточки', 'карточек')}`)
+          const r = onAdd(cards)
+          const perDay = getState().settings.newPerDay ?? 15
+          toast(
+            r.added
+              ? `Добавлено ${r.added} ${plural(r.added, 'карточка', 'карточки', 'карточек')}${r.skipped ? `, дублей пропущено: ${r.skipped}` : ''}. В план — по ${perDay} в день`
+              : 'Все эти карточки уже есть в колоде',
+          )
           setText('')
         }}
       >

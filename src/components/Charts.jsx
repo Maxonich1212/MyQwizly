@@ -4,7 +4,7 @@ import { WEEKDAYS, monthName, toKey, dayKey, parseKey } from '../lib/day'
 import Icon from './Icon'
 
 // Столбики с подсказкой по тапу и пунктирной линией цели
-export function BarChart({ data, goal, height = 160, fill = 'linear-gradient(180deg, #8b5cf6, #6366f1)', format = (v) => v }) {
+export function BarChart({ data, goal, height = 160, fill = 'var(--accent)', format = (v) => v }) {
   const [active, setActive] = useState(null)
   const max = Math.max(1, goal || 0, ...data.map((d) => d.value)) * 1.08
   const dense = data.length > 16
@@ -138,7 +138,7 @@ export function Calendar({ days, frozen }) {
         <i className="lvl" style={{ background: 'color-mix(in srgb, var(--accent) 22%, var(--surface))' }} />
         <i style={{ background: 'color-mix(in srgb, var(--accent) 45%, var(--surface))' }} />
         <i style={{ background: 'color-mix(in srgb, var(--accent) 75%, var(--surface))' }} />
-        <i style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }} />
+        <i style={{ background: 'var(--accent)' }} />
         больше
       </div>
     </div>

@@ -118,7 +118,7 @@ export function Counter({ value, format = round }) {
 }
 
 // Кольцо прогресса с градиентом
-export function Ring({ value, size = 120, stroke = 12, from = '#6366f1', to = '#a855f7', children }) {
+export function Ring({ value, size = 120, stroke = 12, from = 'var(--accent)', to = 'var(--accent)', children }) {
   const id = useId().replace(/:/g, '')
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -128,8 +128,8 @@ export function Ring({ value, size = 120, stroke = 12, from = '#6366f1', to = '#
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={from} />
-            <stop offset="1" stopColor={to} />
+            <stop offset="0" style={{ stopColor: from }} />
+            <stop offset="1" style={{ stopColor: to }} />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />

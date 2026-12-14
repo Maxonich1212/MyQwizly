@@ -1,13 +1,13 @@
-// Градиенты разделов — спокойные, без кислотности, читаются на светлой и тёмной теме
+// Цвета разделов — пастельные пары в тон привычкам, без кислотности, читаются на светлой и тёмной теме
 export const PALETTE = [
-  { id: 'indigo', from: '#6366f1', to: '#8b5cf6' },
-  { id: 'ocean', from: '#0ea5e9', to: '#6366f1' },
-  { id: 'mint', from: '#10b981', to: '#0ea5e9' },
-  { id: 'sunset', from: '#f97316', to: '#ec4899' },
-  { id: 'rose', from: '#f43f5e', to: '#a855f7' },
-  { id: 'amber', from: '#f59e0b', to: '#f97316' },
-  { id: 'lime', from: '#84cc16', to: '#10b981' },
-  { id: 'slate', from: '#64748b', to: '#475569' },
+  { id: 'indigo', from: '#7d84a8', to: '#9a8fb3' },
+  { id: 'ocean', from: '#6f97ad', to: '#7d8fb0' },
+  { id: 'mint', from: '#7fa58d', to: '#6f9aa3' },
+  { id: 'sunset', from: '#cf8f6a', to: '#c48394' },
+  { id: 'rose', from: '#c27f86', to: '#a68aae' },
+  { id: 'amber', from: '#cfa262', to: '#cf8f6a' },
+  { id: 'lime', from: '#9fb07a', to: '#7fa58d' },
+  { id: 'slate', from: '#8a939c', to: '#6e7781' },
 ]
 
 export const color = (id) => PALETTE.find((p) => p.id === id) || PALETTE[0]

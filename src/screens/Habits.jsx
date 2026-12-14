@@ -1,21 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
-import { Plus, LayoutGrid, ListChecks, CalendarDays, CalendarCheck, StickyNote, Pencil, ArrowUpDown, Archive, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, LayoutGrid, Rows3, CalendarDays, CalendarCheck, StickyNote, Pencil, ArrowUpDown, Archive, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { patch, remove } from '../lib/store'
-import { useHabits, useHabitLogs, progressOf, isScheduled, tapHabit, habitStats, targetOf, createdDay, setNote, healBackdated } from '../lib/habits'
+import { useHabits, useHabitLogs, progressOf, isScheduled, tapHabit, habitStats, targetOf, createdDay, setNote, healBackdated, migrateColors } from '../lib/habits'
 import { addDays, dayKey, parseKey, fmtDay, monthName, plural, toKey } from '../lib/day'
 import { go } from '../lib/ui'
 import HabitIcon from '../components/HabitIcon'
 import { promptDialog, confirmDialog } from '../components/Dialog'
-import { LiquidCheck, DotGrid, MonthDots, ContextMenu, Pills, GlassToggle, useLongPress, liquid } from '../components/fluid'
+import { LiquidCheck, DotGrid, MonthDots, ContextMenu, Pills, useLongPress, liquid } from '../components/fluid'
+import { toast } from '../components/ui'
 import { HabitEditor, ValueSheet } from '../components/HabitEditor'
 
-// Календарь плитками — главный вид: все привычки помещаются на экран без прокрутки
+// Один экран, три представления по кругу: двойной тап по свободному месту (или тап по значку в шапке)
+// переключает список недели → плитки месяца → большие карточки. Кнопки переключения больше не занимают место
 const VIEWS = [
-  { value: 'month', icon: CalendarDays },
-  { value: 'grid', icon: LayoutGrid },
-  { value: 'week', icon: ListChecks },
+  { value: 'week', icon: Rows3, label: 'Неделя' },
+  { value: 'month', icon: CalendarDays, label: 'Месяц' },
+  { value: 'grid', icon: LayoutGrid, label: 'Карточки' },
 ]
+
+// Двойной тап засчитываем только по «пустому» месту: по кнопкам, клеткам и плиткам тап отмечает привычку
+const INTERACTIVE = 'button, a, input, textarea, .cell, .press, .chips, .tiles .tile'
 
 const TEMPLATES = [
   { name: 'Зарядка', icon: 'activity', color: '#f4c34a' },
@@ -29,7 +34,11 @@ const TEMPLATES = [
 export default function Habits() {
   const habits = useHabits()
   const logs = useHabitLogs()
-  const [view, setView] = useState(() => localStorage.getItem('mq-hview2') || 'month')
+  const [view, setView] = useState(() => {
+    const v = localStorage.getItem('mq-hview2')
+    return VIEWS.some((x) => x.value === v) ? v : 'week'
+  })
+  const lastTap = useRef(0)
   const [cat, setCat] = useState('all')
   const [editor, setEditor] = useState(null) // null | {} (новая) | habit | шаблон
   const [menu, setMenu] = useState(null)
@@ -38,16 +47,34 @@ export default function Habits() {
   const [markYesterday, setMarkYesterday] = useState(false)
   const markDay = markYesterday ? addDays(dayKey(), -1) : dayKey()
   useEffect(() => healBackdated(habits, logs), [habits, logs])
+  useEffect(() => migrateColors(habits), [habits])
 
   const cats = useMemo(() => [...new Set(habits.map((h) => h.category).filter(Boolean))], [habits])
   const list = cat === 'all' ? habits : habits.filter((h) => h.category === cat)
   const doneToday = habits.filter((h) => isScheduled(h, markDay) && progressOf(h, logs[h.id]?.[markDay]) >= 1).length
   const dueToday = habits.filter((h) => isScheduled(h, markDay)).length
 
-  const changeView = (v) => {
-    setView(v)
-    localStorage.setItem('mq-hview2', v)
+  const cycleView = () => {
+    const i = VIEWS.findIndex((v) => v.value === view)
+    const next = VIEWS[(i + 1) % VIEWS.length]
+    setView(next.value)
+    localStorage.setItem('mq-hview2', next.value)
+    navigator.vibrate?.(8)
+    if (!localStorage.getItem('mq-hview-hint')) {
+      localStorage.setItem('mq-hview-hint', '1')
+      toast('Двойной тап по свободному месту — сменить вид')
+    }
   }
+
+  const onScreenTap = (e) => {
+    if (e.target.closest(INTERACTIVE)) return
+    const now = e.timeStamp
+    if (now - lastTap.current < 320) {
+      lastTap.current = 0
+      cycleView()
+    } else lastTap.current = now
+  }
+  const current = VIEWS.find((v) => v.value === view)
 
   const tap = (h, day) => (h.tracking === 'measure' && h.kind !== 'quit' ? setValueFor({ h, day }) : tapHabit(h, day))
 
@@ -84,47 +111,37 @@ export default function Habits() {
   }
 
   return (
-    <div className="screen">
-      <div className="head">
+    <div className="screen habits-screen" onClick={onScreenTap}>
+      <div className="head habits-head">
         <div className="grow">
-          <div className="mono-label">
-            {markYesterday ? 'Вчера · ' : 'Сегодня · '}
-            {dueToday ? `${doneToday} из ${dueToday}` : fmtDay(markDay)}
-          </div>
-          <h1 className="title" style={{ margin: '4px 0 0' }}>
+          {/* Строка дня — она же переключатель «сегодня / вчера» (если забыл отметить вечером) */}
+          <button className={`day-switch ${markYesterday ? 'warm' : ''}`} onClick={() => setMarkYesterday(!markYesterday)}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={String(markYesterday)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={liquid}>
+                {markYesterday ? 'Вчера' : 'Сегодня'}, {fmtDay(markDay)}
+              </motion.span>
+            </AnimatePresence>
+            <ChevronRight size={13} strokeWidth={2.4} style={{ transform: 'rotate(90deg)' }} />
+          </button>
+          <h1 className="title" style={{ margin: '2px 0 0' }}>
             Привычки
           </h1>
         </div>
-        <motion.button className="add-pill shine" whileTap={{ scale: 0.93 }} transition={liquid} onClick={() => setEditor({})} aria-label="Новая привычка">
-          <span className="add-ico">
-            <Plus size={17} strokeWidth={2.8} />
-          </span>
-          Привычка
+        {habits.length > 0 && (
+          <motion.button className="round ghost view-ico" whileTap={{ scale: 0.88 }} transition={liquid} onClick={cycleView} aria-label={`Вид: ${current.label}. Сменить`}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={view} initial={{ opacity: 0, scale: 0.5, rotate: -30 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5, rotate: 30 }} transition={liquid} style={{ display: 'grid' }}>
+                <current.icon size={19} strokeWidth={1.8} />
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
+        )}
+        <motion.button className="round accent" whileTap={{ scale: 0.88 }} transition={liquid} onClick={() => setEditor({})} aria-label="Новая привычка">
+          <Plus size={21} strokeWidth={2.2} />
         </motion.button>
       </div>
 
-      {habits.length > 0 && (
-        <div className="row" style={{ marginBottom: 14, gap: 10 }}>
-          <div className="view-switch">
-            {VIEWS.map((v) => (
-              <button key={v.value} className={view === v.value ? 'on' : ''} onClick={() => changeView(v.value)} aria-label={v.value}>
-                {view === v.value && <motion.span layoutId="hview" className="vs-thumb" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                <v.icon size={18} />
-              </button>
-            ))}
-          </div>
-          <span className="spacer" />
-          <GlassToggle
-            value={markYesterday}
-            onChange={setMarkYesterday}
-            tone={markYesterday ? 'warm' : null}
-            options={[
-              { value: false, label: 'Сегодня' },
-              { value: true, label: 'Вчера' },
-            ]}
-          />
-        </div>
-      )}
+      {dueToday > 0 && <DayProgress habits={habits} logs={logs} day={markDay} done={doneToday} due={dueToday} />}
 
       {cats.length > 0 && (
         <Pills
@@ -166,6 +183,28 @@ export default function Habits() {
       <ContextMenu at={menu?.at} items={menu?.items || []} onClose={() => setMenu(null)} />
       <HabitEditor open={!!editor} habit={editor?.id ? editor : null} preset={editor && !editor.id ? editor : null} onClose={() => setEditor(null)} categories={cats} />
       <ValueSheet target={valueFor} logs={logs} onClose={() => setValueFor(null)} />
+    </div>
+  )
+}
+
+// Прогресс дня: по сегменту на каждую привычку по расписанию, сегмент наливается её цветом
+function DayProgress({ habits, logs, day, done, due }) {
+  const list = habits.filter((h) => isScheduled(h, day))
+  return (
+    <div className="day-progress">
+      <div className="dp-bar">
+        {list.map((h) => {
+          const p = progressOf(h, logs[h.id]?.[day])
+          return (
+            <span key={h.id} style={{ '--c': h.color }}>
+              <motion.i initial={false} animate={{ scaleX: p }} transition={liquid} />
+            </span>
+          )
+        })}
+      </div>
+      <div className="dp-text">
+        {done === due ? 'Всё отмечено' : `${done} из ${due}`}
+      </div>
     </div>
   )
 }
@@ -224,14 +263,6 @@ function WeekView({ list, logs, onTap, onMenu }) {
   const wdn = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
   return (
     <>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-        <span className="pill" style={{ height: 34 }}>
-          Последние 5 дней
-        </span>
-        <span className="mono-label">
-          {days[0].slice(8)}.{days[0].slice(5, 7)} — {today.slice(8)}.{today.slice(5, 7)}
-        </span>
-      </div>
       <div className="card week-table">
         <div className="week-row" style={{ paddingTop: 14, paddingBottom: 12 }}>
           <span className="mono-label">
@@ -280,6 +311,14 @@ function WeekRow({ h, logs, days, onTap, onMenu }) {
       })}
     </div>
   )
+}
+
+// Уровень клетки: число 0..1, 'pre' — привычки ещё не было, null — выходной по расписанию (не пропуск)
+function dayLevel(h, logs, d) {
+  const p = progressOf(h, logs[d])
+  if (d < createdDay(h)) return p > 0 ? p : 'pre'
+  if (!isScheduled(h, d) && p === 0) return null
+  return p
 }
 
 const MONTHS_IN = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре']
@@ -357,9 +396,9 @@ function MonthTile({ h, logs, month, day, onTap, onMenu }) {
     >
       <div className="tile-head">
         <div className="tile-name">{h.name}</div>
-        <LiquidCheck round size={24} progress={p} color={h.color} label={countLabel} onTap={() => onTap(h, today)} onLongPress={(at) => onMenu(h, at)} />
+        <LiquidCheck round size={22} progress={p} color={h.color} label={countLabel} onTap={() => onTap(h, today)} onLongPress={(at) => onMenu(h, at)} />
       </div>
-      <MonthDots month={month} color={h.color} level={(d) => (d < createdDay(h) ? 0 : progressOf(h, logs[d]))} />
+      <MonthDots month={month} color={h.color} level={(d) => dayLevel(h, logs, d)} />
     </motion.div>
   )
 }

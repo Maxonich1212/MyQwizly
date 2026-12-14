@@ -195,7 +195,7 @@ export default function Settings() {
       <div className="section-label">Аккаунт</div>
       <motion.div className="card" {...fade(3)}>
         <div className="settings-row">
-          <div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#6366f1,#a855f7)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--accent)', color: 'var(--accent-ink, #fff)', display: 'grid', placeItems: 'center', fontWeight: 700 }}>
             {user?.email?.[0]?.toUpperCase()}
           </div>
           <div className="main" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>

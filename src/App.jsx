@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarCheck, Layers, ChartNoAxesColumn, Settings as SettingsIcon } from 'lucide-react'
+import { HabitsIcon, CardsIcon, StatsIcon, SettingsIcon } from './components/TabIcons'
 import { useStore } from './lib/store'
 import { applyTheme, useRoute, go, scroller } from './lib/ui'
 import { uploadPending } from './lib/media'
@@ -45,9 +45,9 @@ function prefetchScreens() {
 
 // Привычки — главный экран (нужны каждый день), карточки — вторая вкладка
 const TABS = [
-  { path: '/', icon: CalendarCheck, label: 'Привычки' },
-  { path: '/cards', icon: Layers, label: 'Карточки' },
-  { path: '/stats', icon: ChartNoAxesColumn, label: 'Статистика' },
+  { path: '/', icon: HabitsIcon, label: 'Привычки' },
+  { path: '/cards', icon: CardsIcon, label: 'Карточки' },
+  { path: '/stats', icon: StatsIcon, label: 'Статистика' },
   { path: '/settings', icon: SettingsIcon, label: 'Настройки' },
 ]
 const ROOTS = ['', 'cards', 'stats', 'settings']
@@ -85,7 +85,14 @@ export default function App() {
   const depth = depthOf(parts)
   const prev = useRef({ path, depth })
   // Направление считаем только при смене экрана, а не при каждом рендере
-  if (prev.current.path !== path) prev.current = { path, depth, dir: Math.sign(depth - prev.current.depth) }
+  // Направление перехода: вглубь — справа, назад — слева; между вкладками — по их порядку в таб-баре,
+  // как листание страниц: вкладка правее въезжает справа
+  if (prev.current.path !== path) {
+    const tabOf = (p) => ROOTS.indexOf(p.split('/')[1] || '')
+    const both = depth === 0 && prev.current.depth === 0
+    const d = both ? Math.sign(tabOf(path) - tabOf(prev.current.path)) : Math.sign(depth - prev.current.depth)
+    prev.current = { path, depth, dir: d }
+  }
   const dir = prev.current.dir || 0
 
   useEffect(() => {
@@ -165,7 +172,7 @@ export default function App() {
       <div className="scroller" id="scroller">
       <motion.div
         key={path + today}
-        initial={{ opacity: 0, x: dir * 28, y: dir === 0 ? 8 : 0 }}
+        initial={{ opacity: 0, x: dir * 24, y: dir === 0 ? 6 : 0 }}
         animate={{ opacity: 1, x: 0, y: 0 }}
         transition={{ type: 'spring', stiffness: 420, damping: 40, opacity: { duration: 0.18, ease: 'easeOut' } }}
       >
@@ -219,7 +226,7 @@ function TabBar({ active }) {
         const on = active === t.path
         return (
           <motion.button key={t.path} className={on ? 'on' : ''} onClick={() => !on && go(t.path)} aria-label={t.label} whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
-            <t.icon size={21} strokeWidth={on ? 2.3 : 1.9} />
+            <t.icon on={on} />
             <span className="label">{t.label}</span>
           </motion.button>
         )

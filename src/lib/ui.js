@@ -32,7 +32,7 @@ export const back = (fallback = '/') => {
 export function applyTheme(pref) {
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141519' : '#f2f3f6')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141519' : '#f4f1ea')
 }
 
 export function useMediaQuery(q) {

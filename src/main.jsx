@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './styles/linen.css'
 import App from './App.jsx'
 import { boot } from './lib/store'
 import { applyTheme } from './lib/ui'
@@ -21,7 +23,10 @@ requestPersistentStorage()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    {/* «Уменьшение движения» в настройках iPhone — пружины и сдвиги отключаются, остаются плавные проявления */}
+    <MotionConfig reducedMotion="user">
+      <App />
+    </MotionConfig>
   </StrictMode>,
 )
 

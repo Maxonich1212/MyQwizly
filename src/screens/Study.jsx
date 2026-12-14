@@ -293,6 +293,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
               <span>{deck?.name}</span>
               <span className="spacer" />
               {current.isNew && !revealed && <span className="chip accent">новая</span>}
+              {current.isCheck && !revealed && <span className="chip" title="Выученная карточка — проверяем, не забылась ли">проверка</span>}
               {vocab && <span className="chip">{dir === 'rev' ? 'RU → EN' : 'EN → RU'}</span>}
               <button className="icon-btn ghost" style={{ width: 30, height: 30 }} onClick={() => setEditing(true)} aria-label="Редактировать">
                 <Icon name="edit" size={16} />
@@ -316,7 +317,7 @@ function Learn({ scope: scopeStr, goCount, goIds }) {
                 <button className="btn secondary dk-btn" onClick={() => reveal(true)}>
                   Не знаю
                 </button>
-                <button className="btn primary" style={{ flex: 1, ...(accent ? { background: accent } : {}) }} onClick={() => reveal()}>
+                <button className="btn primary" style={{ flex: 1 }} onClick={() => reveal()}>
                   {input.trim() ? 'Проверить' : 'Показать ответ'}
                 </button>
               </div>

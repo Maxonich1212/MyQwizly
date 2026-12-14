@@ -161,9 +161,9 @@ function Hero() {
           <svg viewBox="0 0 120 120" width="96" height="96">
             <defs>
               <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#7c7eff" />
-                <stop offset="0.55" stopColor="#a855f7" />
-                <stop offset="1" stopColor="#ec4899" />
+                <stop offset="0" stopColor="#7f8f6a" />
+                <stop offset="0.55" stopColor="#5d6e4c" />
+                <stop offset="1" stopColor="#3f4d33" />
               </linearGradient>
             </defs>
             <motion.path d={BLOBS[0]} animate={{ d: BLOBS[blob] }} transition={{ duration: 1.8, ease: 'easeInOut' }} fill="url(#lg)" />

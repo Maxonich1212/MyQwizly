@@ -129,18 +129,23 @@ export default function Import({ sectionId }) {
       <AnimatePresence mode="wait">
         {result ? (
           <motion.div key="done" className="card empty" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={soft}>
-            <motion.div className="big" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.1 }}>
-              🎉
+            <motion.div className="done-mark" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: 0.1 }}>
+              <Icon name="check" size={30} />
             </motion.div>
             <h3>
               Добавлено {result.notes} {plural(result.notes, 'карточка', 'карточки', 'карточек')}
             </h3>
-            <p className="muted" style={{ margin: '0 0 18px' }}>
+            <p className="muted" style={{ margin: '0 0 6px' }}>
               {result.sections ? `Новых разделов: ${result.sections}. ` : ''}
               {result.decks ? `Новых колод: ${result.decks}. ` : ''}
-              {result.skipped ? `Пропущено дублей: ${result.skipped}.` : ''}
+              {result.skipped ? `Дублей пропущено: ${result.skipped}.` : ''}
             </p>
-            <button className="btn primary" onClick={() => go(sectionId ? `/s/${sectionId}` : '/')}>
+            {result.notes > 0 && (
+              <p className="small faint" style={{ margin: '0 0 18px' }}>
+                Они не свалятся в план разом: новые приходят по {getState().settings.newPerDay ?? 15} в день. Лимит меняется на главной карточек.
+              </p>
+            )}
+            <button className="btn primary" onClick={() => go(sectionId ? `/s/${sectionId}` : '/cards')}>
               Готово
             </button>
           </motion.div>
@@ -159,11 +164,11 @@ export default function Import({ sectionId }) {
                 pick(e.dataTransfer.files[0])
               }}
             >
-              <input ref={inputRef} type="file" accept=".apkg,.colpkg,.json,.jsonl,application/json" hidden onChange={(e) => pick(e.target.files[0])} />
+              <input ref={inputRef} type="file" accept=".apkg,.colpkg,.json,.jsonl,.txt,.csv,.tsv,application/json,text/plain,text/csv" hidden onChange={(e) => pick(e.target.files[0])} />
               <motion.div animate={busy ? { rotate: 360 } : { rotate: 0 }} transition={busy ? { repeat: Infinity, duration: 1.2, ease: 'linear' } : {}} style={{ display: 'inline-block', color: 'var(--accent)' }}>
                 <Icon name={busy ? 'shuffle' : file ? 'file' : 'upload'} size={34} />
               </motion.div>
-              <div style={{ fontWeight: 650, marginTop: 10 }}>{file ? file.name : 'Выбери файл .apkg или .json'}</div>
+              <div style={{ fontWeight: 650, marginTop: 10 }}>{file ? file.name : 'Выбери файл: Anki, JSON, CSV или текст'}</div>
               <div className="small faint" style={{ marginTop: 4 }}>
                 {busy ? 'Разбираю…' : parsed ? `${parsed.total} ${plural(parsed.total, 'карточка', 'карточки', 'карточек')}${parsed.media.length ? ` · ${parsed.media.length} картинок` : ''}` : 'Можно перетащить сюда'}
               </div>

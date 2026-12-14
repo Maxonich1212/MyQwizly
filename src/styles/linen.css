@@ -1,0 +1,565 @@
+/* ═══════════ Светлая тема «Лён и шалфей» ═══════════
+   Палитра — как пастельные краски для стен: тёплый льняной фон, бумажные карточки,
+   один глубокий оливковый акцент. Никаких фиолетовых градиентов и цветного свечения:
+   цвет несут только привычки, интерфейс вокруг них — спокойный и тёплый.
+   Слой подключается после index.css и перекрывает только светлую тему. */
+
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap');
+
+:root {
+  /* Заголовки и крупные числа — книжная антиква: читается как «дорогое», а не как шаблон */
+  --serif: 'Source Serif 4', 'New York', ui-serif, Georgia, serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Manrope', 'Segoe UI', system-ui, sans-serif;
+}
+
+:root[data-theme='light'] {
+  --bg: #f4f1ea;
+  --bg-grad: none;
+  --surface: #fbfaf6;
+  --surface-2: #efebe2;
+  --surface-3: #e6e1d6;
+  --thumb: #fbfaf6;
+  --glass: rgba(251, 250, 246, 0.72);
+  --line: rgba(58, 52, 40, 0.08);
+  --line-2: rgba(58, 52, 40, 0.14);
+  --text: #2b2a26;
+  --text-2: #6b675e;
+  --text-3: #9a958a;
+  --accent: #4a5a3c;
+  --accent-ink: #f6f3ec;
+  --accent-soft: rgba(74, 90, 60, 0.1);
+  --again: #b5574b;
+  --hard: #c08a3e;
+  --good: #5f7a52;
+  --easy: #5d7c93;
+  --flame: #c9773f;
+  --frost: #7fa3b8;
+  --dot-empty: rgba(58, 52, 40, 0.07);
+  --shadow-sm: 0 1px 2px rgba(60, 48, 30, 0.05);
+  --shadow: 0 1px 2px rgba(60, 48, 30, 0.04), 0 8px 24px -10px rgba(60, 48, 30, 0.1);
+  --shadow-lg: 0 2px 6px rgba(60, 48, 30, 0.05), 0 24px 48px -18px rgba(60, 48, 30, 0.18);
+}
+
+/* ——— Типографика ——— */
+h1.title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 34px;
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+}
+
+.mono-label {
+  font-family: var(--font);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* ——— Фон: без цветных пятен, только едва заметная тёплая виньетка ——— */
+:root[data-theme='light'] .ambient i {
+  display: none;
+}
+
+:root[data-theme='light'] body {
+  background: radial-gradient(120% 60% at 50% -10%, #f9f7f1 0%, transparent 60%), var(--bg);
+}
+
+/* ——— Поверхности ——— */
+:root[data-theme='light'] .card,
+:root[data-theme='light'] .tint-card {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+
+/* Цвет привычки — тонкой полоской тона сверху, а не свечением */
+:root[data-theme='light'] .tint-card::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 46%);
+}
+
+:root[data-theme='light'] .ico-sq {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  color: color-mix(in srgb, var(--c) 70%, #2b2a26);
+}
+
+/* ——— Кнопки: сплошной олив, без градиента и ореола ——— */
+:root[data-theme='light'] .btn.primary,
+:root[data-theme='light'] .round.accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 6px 16px -8px rgba(46, 58, 36, 0.45);
+}
+
+:root[data-theme='light'] .btn.primary:hover {
+  background: #404f33;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 6px 16px -8px rgba(46, 58, 36, 0.45);
+}
+
+:root[data-theme='light'] .shine::after {
+  display: none;
+}
+
+:root[data-theme='light'] .btn.secondary {
+  background: var(--surface-2);
+  border-color: transparent;
+}
+
+/* ——— Плавающие слои: жидкое стекло ———
+   Светлое стекло с тонкой бликовой кромкой сверху и мягкой тенью снизу */
+:root[data-theme='light'] .tabbar,
+:root[data-theme='light'] .sheet {
+  background: rgba(251, 250, 246, 0.74);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 0.5px rgba(58, 52, 40, 0.08), var(--shadow-lg);
+}
+
+:root[data-theme='light'] .tab-pill {
+  background: rgba(255, 255, 255, 0.85);
+  border: 0;
+  box-shadow: 0 1px 0 #fff inset, 0 0 0 0.5px rgba(58, 52, 40, 0.08), 0 4px 12px -6px rgba(60, 48, 30, 0.22);
+}
+
+:root[data-theme='light'] .tabs button.on {
+  color: var(--accent);
+}
+
+/* Чипы и сегменты — бумажные */
+:root[data-theme='light'] .pill.on,
+:root[data-theme='light'] .segmented .thumb {
+  background: var(--surface);
+  box-shadow: 0 0 0 0.5px rgba(58, 52, 40, 0.1), 0 2px 6px -2px rgba(60, 48, 30, 0.14);
+}
+
+/* Пустые клетки тепловой карты — тёплый серый, а не холодный */
+:root[data-theme='light'] .tint-card .dots i:not(.na),
+:root[data-theme='light'] .tint-card .month-dots i:not(.lead) {
+  background: rgba(58, 52, 40, 0.065);
+}
+
+::selection {
+  background: rgba(74, 90, 60, 0.16);
+}
+
+/* ——— Иконки таб-бара ——— */
+.tabs {
+  --tab-bg: #f7f5ef;
+  --tab-ink: #fbfaf6;
+}
+
+:root[data-theme='dark'] .tabs {
+  --tab-bg: #202227;
+  --tab-ink: #202227;
+}
+
+.tabs .label {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ═══════════ Экран привычек ═══════════ */
+.habits-head {
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Строка дня — тихая кнопка «Сегодня, 14 декабря ▾» */
+.day-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  overflow: hidden;
+}
+
+.day-switch span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.day-switch.warm {
+  color: var(--flame);
+}
+
+.round.ghost {
+  background: transparent;
+  border-color: var(--line-2);
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.view-ico {
+  overflow: hidden;
+}
+
+/* Прогресс дня: сегмент на привычку */
+.day-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 2px 16px;
+}
+
+.dp-bar {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+
+.dp-bar span {
+  flex: 1;
+  height: 6px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 18%, var(--surface-2));
+}
+
+.dp-bar i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  border-radius: inherit;
+  transform-origin: left center;
+}
+
+.dp-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Клетки месяца: выходной по расписанию — маленькая точка, до создания привычки — почти невидимо */
+.month-dots i.na {
+  background: transparent !important;
+  position: relative;
+}
+
+.month-dots i.na::after {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: var(--dot-empty);
+}
+
+.month-dots i.pre {
+  opacity: 0.35;
+}
+
+/* Экран тянется до низа: двойной тап по пустому месту под списком тоже меняет вид */
+.habits-screen {
+  min-height: calc(100dvh - var(--safe-top) - 24px);
+}
+
+/* Плитка месяца: название целыми словами — чуть уже шрифт и отметка, чтобы «Утренняя» влезала */
+.tile-name {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.tile-head {
+  gap: 4px;
+}
+
+/* ═══════════ Карточки: главная ═══════════ */
+.day-line {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.today-card {
+  padding: 18px 18px 16px;
+  margin-bottom: 4px;
+}
+
+.tc-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.tc-num {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.tc-num > :first-child {
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tc-num span:not(:first-child) {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.tc-done {
+  font-family: var(--serif);
+  font-size: 28px !important;
+  font-weight: 600;
+  color: var(--text) !important;
+}
+
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px 0 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.tc-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+
+.tc-part b {
+  color: var(--tone);
+  font-weight: 700;
+}
+
+.tc-part.again { --tone: var(--again); }
+.tc-part.easy { --tone: var(--easy); }
+.tc-part.good { --tone: var(--good); }
+
+.tc-progress {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.tc-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.tc-foot {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 7px;
+}
+
+/* Список разделов — строки в одной карточке, без тяжёлых плашек */
+.list-card {
+  padding: 4px 0;
+  overflow: hidden;
+}
+
+.sec-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.sec-row + .sec-row {
+  border-top: 1px solid var(--line);
+}
+
+.sec-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+}
+
+.sec-name {
+  font-weight: 650;
+  font-size: 15.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sec-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 1px;
+}
+
+.sec-bar {
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.sec-bar i {
+  display: block;
+  min-width: 0;
+  border-radius: 9px;
+}
+
+.sec-bar i.known { background: var(--good); }
+.sec-bar i.unknown { background: var(--again); }
+.sec-bar i.todo { background: var(--surface-3); }
+
+.sec-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+:root[data-theme='dark'] .sec-play {
+  color: var(--bg);
+}
+
+/* Очередь новых со степпером «по N в день» */
+.new-queue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  margin-top: 14px;
+}
+
+.nq-title {
+  font-weight: 650;
+  font-size: 14.5px;
+}
+
+.nq-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 1px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.stepper button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.stepper button:active {
+  background: var(--surface);
+}
+
+.stepper b {
+  min-width: 26px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Кучки — спокойнее: цвет только у числа */
+:root[data-theme='light'] .pile-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+:root[data-theme='light'] .pile-tile b {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.sec-row > .grow,
+.today-card .grow,
+.new-queue > .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.done-mark {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Шапка раздела: тон цвета раздела вместо кислотного градиента с белым текстом */
+.sec-hero {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface)) !important;
+  border-color: color-mix(in srgb, var(--c) 22%, var(--line)) !important;
+}
+
+.sec-hero-mark {
+  position: absolute;
+  right: -18px;
+  top: -26px;
+  font-size: 140px;
+  opacity: 0.1;
+  transform: rotate(12deg);
+  pointer-events: none;
+  filter: saturate(0.6);
+}
+
+.sec-hero .hero-actions {
+  grid-template-columns: 1fr auto auto;
+}

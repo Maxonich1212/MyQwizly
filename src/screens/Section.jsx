@@ -40,18 +40,18 @@ export default function Section({ id }) {
         }
       />
       <motion.div
-        className="card hero"
-        style={{ background: gradient(section.color), color: '#fff', border: 0, boxShadow: `0 18px 40px -16px ${c.from}` }}
+        className="card hero sec-hero"
+        style={{ '--c': c.from }}
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={soft}
       >
-        <div style={{ position: 'absolute', right: -20, top: -30, fontSize: 150, opacity: 0.16, transform: 'rotate(12deg)', pointerEvents: 'none' }}>{section.emoji}</div>
+        <div className="sec-hero-mark" aria-hidden="true">{section.emoji}</div>
         <div style={{ fontSize: 34, marginBottom: 6 }}>{section.emoji}</div>
-        <h1 className="title" style={{ margin: '0 0 4px', color: '#fff' }}>
+        <h1 className="title" style={{ margin: '0 0 4px' }}>
           {section.name}
         </h1>
-        <div style={{ opacity: 0.85, fontWeight: 600, fontSize: 14.5 }} className="row">
+        <div style={{ color: 'var(--text-2)', fontWeight: 600, fontSize: 14.5 }} className="row">
           <span>
             {comp.total} {plural(comp.total, 'карточка', 'карточки', 'карточек')} · {list.length} {plural(list.length, 'колода', 'колоды', 'колод')}
           </span>
@@ -62,10 +62,10 @@ export default function Section({ id }) {
           )}
         </div>
         {/* Главное действие — «Погнали» на всю ширину, остальное ровной сеткой под ним: ничего не уезжает за край */}
-        <button className="btn block" style={{ marginTop: 18, background: '#fff', color: c.from, boxShadow: '0 6px 18px rgba(0,0,0,.12)' }} disabled={!comp.total} onClick={() => setGoOpen(true)}>
+        <button className="btn primary block" style={{ marginTop: 18 }} disabled={!comp.total} onClick={() => setGoOpen(true)}>
           <Rocket size={17} /> Погнали
         </button>
-        <div className="hero-actions">
+        <div className="hero-actions plain">
           <button disabled={!due.total} onClick={() => go(`/study/s:${id}`)}>
             <Icon name="play" size={14} /> {due.total ? `Повторить · ${due.total}` : 'Повторять нечего'}
           </button>

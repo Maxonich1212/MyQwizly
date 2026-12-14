@@ -2,11 +2,27 @@ import { useMemo } from 'react'
 import { useStore, upsert, patch, getState } from './store'
 import { addDays, dayKey, weekStart, parseKey } from './day'
 
+// Пастель «как краска для стен»: приглушённые, тёплые, хорошо сочетаются между собой и с льняным фоном.
+// Порядок оттенков тот же, что у прежней яркой палитры, — старые цвета переводятся по индексу (migrateColors)
 export const HABIT_COLORS = [
+  '#c98276', '#d29a6e', '#d4b16f', '#d8c27a', '#b3bd82', '#97b08a', '#8fb3a0',
+  '#88aca8', '#8eb1bd', '#8fa9c4', '#8f9fc0', '#9c9bc0', '#ab9cc2', '#b79bbd',
+  '#c29ab4', '#cc9aa9', '#c98f93', '#9aa4ae', '#a6a39c', '#aaa6a0', '#b5aa98',
+]
+
+const OLD_COLORS = [
   '#f2706b', '#f39a4c', '#f4c34a', '#f2d24b', '#b5e04e', '#6fd98a', '#5bd0a6',
   '#4fd1c5', '#5ccbe8', '#5ab1f5', '#6b9cf7', '#8487f5', '#a284f5', '#bf7ff2',
   '#df7cec', '#ec7bb8', '#ef7a8f', '#9aa6ba', '#a3a8b3', '#a8a8a8', '#b3aca2',
 ]
+
+// Привычки со старыми кислотными цветами получают пастельную пару того же оттенка
+export function migrateColors(habits) {
+  for (const h of habits) {
+    const i = OLD_COLORS.indexOf((h.color || '').toLowerCase())
+    if (i >= 0) patch('habits', h.id, { color: HABIT_COLORS[i] })
+  }
+}
 
 export const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const wd = (key) => (parseKey(key).getDay() + 6) % 7
