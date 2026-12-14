@@ -563,3 +563,21 @@ h1.title {
 .sec-hero .hero-actions {
   grid-template-columns: 1fr auto auto;
 }
+
+/* ——— Экран входа ——— */
+:root[data-theme='light'] .auth-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='light'] .auth-title span {
+  background: none;
+  color: var(--accent);
+  font-style: italic;
+  animation: none;
+}
+
+:root[data-theme='light'] .logo-blob {
+  filter: drop-shadow(0 16px 24px rgba(60, 72, 44, 0.28));
+}
