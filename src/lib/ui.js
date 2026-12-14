@@ -32,7 +32,11 @@ export const back = (fallback = '/') => {
 export function applyTheme(pref) {
   const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141519' : '#f4f1ea')
+  // Цвет статус-бара iPhone: все метки theme-color (их две — для светлой и тёмной системы) — под выбранную тему
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.setAttribute('content', dark ? '#141519' : '#f4f1ea')
+    m.removeAttribute('media')
+  })
 }
 
 export function useMediaQuery(q) {
