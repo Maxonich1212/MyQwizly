@@ -581,3 +581,55 @@ h1.title {
 :root[data-theme='light'] .logo-blob {
   filter: drop-shadow(0 16px 24px rgba(60, 72, 44, 0.28));
 }
+
+/* ═══ Контраст чуть выше: текст, границы и пустые клетки не сливаются с льняным фоном ═══ */
+:root[data-theme='light'] {
+  --text-2: #57534b;
+  --text-3: #837e72;
+  --line: rgba(58, 52, 40, 0.11);
+  --line-2: rgba(58, 52, 40, 0.19);
+  --dot-empty: rgba(58, 52, 40, 0.11);
+  --shadow: 0 1px 2px rgba(60, 48, 30, 0.06), 0 8px 24px -10px rgba(60, 48, 30, 0.14);
+}
+
+:root[data-theme='light'] .card,
+:root[data-theme='light'] .tint-card {
+  border-color: rgba(58, 52, 40, 0.1);
+}
+
+/* Пустые клетки тепловых карт — заметнее */
+:root[data-theme='light'] .tint-card .dots i:not(.na),
+:root[data-theme='light'] .tint-card .month-dots i:not(.lead) {
+  background: rgba(58, 52, 40, 0.1);
+}
+
+:root[data-theme='light'] .month-dots i.future {
+  opacity: 0.7;
+}
+
+/* Названия привычек — основным цветом, а не серым */
+:root[data-theme='light'] .tile-name,
+:root[data-theme='light'] .week-row .name {
+  color: var(--text);
+}
+
+/* Чипы категорий и кнопки-кружки — с тонкой границей */
+:root[data-theme='light'] .pill:not(.on),
+:root[data-theme='light'] .round:not(.accent) {
+  border: 1px solid rgba(58, 52, 40, 0.12);
+}
+
+:root[data-theme='light'] .dp-bar span {
+  background: color-mix(in srgb, var(--c) 30%, var(--surface-2));
+}
+
+:root[data-theme='light'] .tabs button {
+  color: #7a7568;
+}
+
+/* Кнопка-отметка: контур в тон привычки, галочка различима ещё до нажатия */
+:root[data-theme='light'] .liquid {
+  border-color: color-mix(in srgb, var(--c) 45%, rgba(58, 52, 40, 0.2));
+  background: color-mix(in srgb, var(--c) 10%, var(--surface));
+  color: color-mix(in srgb, var(--c) 55%, #57534b);
+}
